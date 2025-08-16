@@ -9,6 +9,8 @@ import base58
 import secrets
 from .couchdb_service import CouchDBService
 from ..utils.auth import sanitize_error_message
+from ..utils.error_handler import handle_service_errors, validate_input
+from ..utils.exceptions import ValidationError, NotFoundError, CryptographicError
 
 
 class DIDService:
@@ -70,141 +72,125 @@ class DIDService:
             "key_type": "Ed25519"
         }
 
+    @handle_service_errors("create_did")
     async def create_did(self, seed: Optional[str] = None, alias: Optional[str] = None) -> Dict[str, Any]:
         """Generate DID and keypair"""
-        try:
-            if not seed:
-                seed = secrets.token_hex(32)
+        if not seed:
+            seed = secrets.token_hex(32)
+        
+        if not alias:
+            alias = f"DID-{uuid.uuid4().hex[:8]}"
+        
+        # Generate cryptographic keys and DID
+        did_keys = self._generate_did_key(seed)
+        
+        # Store DID document in database (NO SENSITIVE DATA)
+        await self.db.create_database(self.db.dbs["dids"])
+        did_document = {
+            "did": did_keys["did"],
+            "alias": alias,
+            "public_key": did_keys["public_key"],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "status": "active",
+            "type": "did_document",
+            "key_type": "Ed25519"
+        }
+        
+        success = await self.db.store_document(
+            self.db.dbs["dids"],
+            did_keys["did"],
+            did_document
+        )
+        
+        if not success:
+            raise Exception("Failed to store DID document")
             
-            if not alias:
-                alias = f"DID-{uuid.uuid4().hex[:8]}"
-            
-            # Generate cryptographic keys and DID
-            did_keys = self._generate_did_key(seed)
-            
-            # Store DID document in database (NO SENSITIVE DATA)
-            await self.db.create_database(self.db.dbs["dids"])
-            did_document = {
-                "did": did_keys["did"],
-                "alias": alias,
-                "public_key": did_keys["public_key"],
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "status": "active",
-                "type": "did_document",
-                "key_type": "Ed25519"
-            }
-            
-            success = await self.db.store_document(
-                self.db.dbs["dids"],
-                did_keys["did"],
-                did_document
-            )
-            
-            if not success:
-                raise Exception("Failed to store DID document")
-                
-            self.logger.info("DID created successfully")
-            
-            # WARNING: Private key returned ONLY during creation
-            # Client MUST store this securely - it will not be stored server-side
-            return {
-                "did": did_keys["did"],
-                "alias": alias,
-                "public_key": did_keys["public_key"],
-                "private_key": did_keys["private_key"],  # ONLY returned here!
-                "created_at": did_document["created_at"],
-                "warning": "Store private_key securely - server does not retain it"
-            }
-            
-        except Exception as e:
-            self.logger.error(f"Failed to create DID: {sanitize_error_message(e)}")
-            raise
+        self.logger.info("DID created successfully")
+        
+        # WARNING: Private key returned ONLY during creation
+        # Client MUST store this securely - it will not be stored server-side
+        return {
+            "did": did_keys["did"],
+            "alias": alias,
+            "public_key": did_keys["public_key"],
+            "private_key": did_keys["private_key"],  # ONLY returned here!
+            "created_at": did_document["created_at"],
+            "warning": "Store private_key securely - server does not retain it"
+        }
     
+    @handle_service_errors("store_credential")
     async def store_credential(self, did: str, credential: Dict[str, Any]) -> bool:
         """Store verifiable credential for DID"""
-        try:
-            # Validate DID format
-            if not self._validate_did_format(did):
-                self.logger.error(f"Invalid DID format: {did}")
-                return False
-                
-            # Verify DID exists
-            did_doc = await self.get_did_document(did)
-            if not did_doc:
-                self.logger.error(f"DID not found: {did}")
-                return False
-                
-            await self.db.create_database(self.db.dbs["credentials"])
-            cred_id = f"{did}_{credential.get('credential_id', uuid.uuid4().hex)}"
+        # Validate DID format
+        validate_input("did", did, self._validate_did_format)
             
-            credential_doc = {
-                "did": did,
-                "credential": credential,
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "status": "active",
-                "type": "verifiable_credential"
-            }
-            
-            success = await self.db.store_document(
-                self.db.dbs["credentials"], 
-                cred_id, 
-                credential_doc
+        # Verify DID exists
+        did_doc = await self.get_did_document(did)
+        if not did_doc:
+            raise NotFoundError(
+                message="DID not found",
+                resource_type="DID",
+                resource_id=did
             )
             
-            if success:
-                self.logger.info("Stored credential successfully")
-            else:
-                self.logger.error("Failed to store credential")
-                
-            return success
+        await self.db.create_database(self.db.dbs["credentials"])
+        cred_id = f"{did}_{credential.get('credential_id', uuid.uuid4().hex)}"
+        
+        credential_doc = {
+            "did": did,
+            "credential": credential,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "status": "active",
+            "type": "verifiable_credential"
+        }
+        
+        success = await self.db.store_document(
+            self.db.dbs["credentials"], 
+            cred_id, 
+            credential_doc
+        )
+        
+        if success:
+            self.logger.info("Stored credential successfully")
+        else:
+            raise Exception("Failed to store credential")
             
-        except Exception as e:
-            self.logger.error(f"Error storing credential: {sanitize_error_message(e)}")
-            return False
+        return success
     
+    @handle_service_errors("get_credentials")
     async def get_credentials(self, did: str) -> List[Dict[str, Any]]:
         """Retrieve credentials for DID"""
-        try:
-            if not self._validate_did_format(did):
-                self.logger.error(f"Invalid DID format: {did}")
-                return []
-                
-            await self.db.create_database(self.db.dbs["credentials"])
-            docs = await self.db.get_documents_by_view(
-                self.db.dbs["credentials"], 
-                "by_did", 
-                did
-            )
+        validate_input("did", did, self._validate_did_format)
             
-            credentials = [doc["value"] for doc in docs if doc.get("value", {}).get("status") == "active"]
-            self.logger.info(f"Retrieved {len(credentials)} credentials")
-            return credentials
-            
-        except Exception as e:
-            self.logger.error(f"Error retrieving credentials: {sanitize_error_message(e)}")
-            return []
+        await self.db.create_database(self.db.dbs["credentials"])
+        docs = await self.db.get_documents_by_view(
+            self.db.dbs["credentials"], 
+            "by_did", 
+            did
+        )
+        
+        credentials = [doc["value"] for doc in docs if doc.get("value", {}).get("status") == "active"]
+        self.logger.info(f"Retrieved {len(credentials)} credentials")
+        return credentials
     
+    @handle_service_errors("get_did_document")
     async def get_did_document(self, did: str) -> Optional[Dict[str, Any]]:
         """Retrieve DID document"""
-        try:
-            if not self._validate_did_format(did):
-                return None
-                
-            await self.db.create_database(self.db.dbs["dids"])
-            doc = await self.db.get_document(self.db.dbs["dids"], did)
-            return doc
-            
-        except Exception as e:
-            self.logger.error(f"Error retrieving DID document: {sanitize_error_message(e)}")
+        if not self._validate_did_format(did):
             return None
+            
+        await self.db.create_database(self.db.dbs["dids"])
+        doc = await self.db.get_document(self.db.dbs["dids"], did)
+        return doc
     
+    @handle_service_errors("verify_did_ownership")
     async def verify_did_ownership(self, did: str, signature: str, message: str) -> bool:
         """Verify DID ownership through Ed25519 signature verification"""
+        did_doc = await self.get_did_document(did)
+        if not did_doc:
+            return False
+            
         try:
-            did_doc = await self.get_did_document(did)
-            if not did_doc:
-                return False
-                
             # Decode public key from base58
             public_key_bytes = base58.b58decode(did_doc['public_key'])
             public_key = ed25519.Ed25519PublicKey.from_public_bytes(public_key_bytes)
@@ -213,18 +199,22 @@ class DIDService:
             signature_bytes = base58.b58decode(signature)
             
             # Verify signature
-            try:
-                public_key.verify(signature_bytes, message.encode())
-                self.logger.info("DID ownership verified successfully")
-                return True
-            except Exception:
+            public_key.verify(signature_bytes, message.encode())
+            self.logger.info("DID ownership verified successfully")
+            return True
+            
+        except Exception as e:
+            if "signature" in str(e).lower() or "verify" in str(e).lower():
                 self.logger.warning("Invalid signature provided")
                 return False
-                
-        except Exception as e:
-            self.logger.error(f"Error verifying DID ownership: {sanitize_error_message(e)}")
-            return False
+            else:
+                raise CryptographicError(
+                    message="Signature verification failed",
+                    operation="verify_did_ownership",
+                    details={"did": did}
+                )
     
+    @handle_service_errors("sign_message")
     async def sign_message(self, did: str, message: str, private_key: str) -> Optional[str]:
         """Sign a message with DID's private key"""
         try:
@@ -241,36 +231,39 @@ class DIDService:
             return signature_b58
             
         except Exception as e:
-            self.logger.error(f"Error signing message: {sanitize_error_message(e)}")
-            return None
+            raise CryptographicError(
+                message="Message signing failed",
+                operation="sign_message",
+                details={"did": did, "error": str(e)}
+            )
     
+    @handle_service_errors("revoke_credential")
     async def revoke_credential(self, did: str, credential_id: str) -> bool:
         """Revoke a credential"""
-        try:
-            if not self._validate_did_format(did):
-                return False
-                
-            cred_doc_id = f"{did}_{credential_id}"
-            credential = await self.db.get_document(self.db.dbs["credentials"], cred_doc_id)
+        validate_input("did", did, self._validate_did_format)
             
-            if not credential:
-                self.logger.error("Credential not found")
-                return False
-                
-            credential["status"] = "revoked"
-            credential["revoked_at"] = datetime.now(timezone.utc).isoformat()
-            
-            success = await self.db.store_document(
-                self.db.dbs["credentials"],
-                cred_doc_id,
-                credential
+        cred_doc_id = f"{did}_{credential_id}"
+        credential = await self.db.get_document(self.db.dbs["credentials"], cred_doc_id)
+        
+        if not credential:
+            raise NotFoundError(
+                message="Credential not found",
+                resource_type="credential",
+                resource_id=credential_id
             )
             
-            if success:
-                self.logger.info("Credential revoked successfully")
-                
-            return success
+        credential["status"] = "revoked"
+        credential["revoked_at"] = datetime.now(timezone.utc).isoformat()
+        
+        success = await self.db.store_document(
+            self.db.dbs["credentials"],
+            cred_doc_id,
+            credential
+        )
+        
+        if success:
+            self.logger.info("Credential revoked successfully")
+        else:
+            raise Exception("Failed to revoke credential")
             
-        except Exception as e:
-            self.logger.error(f"Error revoking credential: {sanitize_error_message(e)}")
-            return False
+        return success

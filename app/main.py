@@ -1,12 +1,11 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 import logging
 import time
 from .config import settings
 from .routes.wallet_routes import router as wallet_router
 from .routes.did_routes import router as did_router
-from .utils.auth import sanitize_error_message
+from .middleware.error_middleware import ErrorHandlingMiddleware
 
 # Configure logging
 logging.basicConfig(
@@ -23,6 +22,9 @@ app = FastAPI(
     debug=settings.debug
 )
 
+# Add error handling middleware first
+app.add_middleware(ErrorHandlingMiddleware, include_debug_info=settings.debug)
+
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
@@ -33,7 +35,7 @@ app.add_middleware(
 )
 
 
-# Request logging middleware
+# Request logging middleware (simplified since error middleware handles exceptions)
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
     start_time = time.time()
@@ -41,30 +43,16 @@ async def log_requests(request: Request, call_next):
     # Log request
     logger.info(f"Request: {request.method} {request.url}")
     
-    try:
-        response = await call_next(request)
-        process_time = time.time() - start_time
-        
-        # Log response
-        logger.info(
-            f"Response: {response.status_code} - {process_time:.4f}s"
-        )
-        
-        response.headers["X-Process-Time"] = str(process_time)
-        return response
-        
-    except Exception as e:
-        process_time = time.time() - start_time
-        logger.error(f"Request failed: {sanitize_error_message(e)} - {process_time:.4f}s")
-        
-        return JSONResponse(
-            status_code=500,
-            content={
-                "success": False,
-                "error": "Internal server error",
-                "message": "An unexpected error occurred"
-            }
-        )
+    response = await call_next(request)
+    process_time = time.time() - start_time
+    
+    # Log response
+    logger.info(
+        f"Response: {response.status_code} - {process_time:.4f}s"
+    )
+    
+    response.headers["X-Process-Time"] = str(process_time)
+    return response
 
 
 # Include routers
