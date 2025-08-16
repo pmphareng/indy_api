@@ -1,0 +1,72 @@
+1. Requirements:
+    Functional Requirements:
+        - Users can create a DID (Decentralized Identifier).
+        - Users can store verifiable credentials (e.g., certificates, KYC info) tied to their DID.
+        - Users can share proofs of credentials without exposing raw data.
+        - Admin or verifier can verify a proof against the blockchain.
+        
+    Non-functional Requirements:
+        - Decentralized and tamper-proof.
+        - Low latency for DID operations.
+        - Scalable for multiple users.
+        - Secure storage of private keys (never on-chain).
+
+2. System Design:
+    High-Level Components:
+        - API Server: Exposes REST endpoints Python/FastAPI.
+        - Wallet Service: Securely stores private keys and credentials.
+        - Ledger: Hyperledger Indy network stores DIDs and schemas.
+        - Verifier Service: Checks proofs against DID ledger.
+        - Issuer Service: Issues credentials to users.
+
+    Data Flow:
+        - User requests DID creation → Wallet Service generates DID & keypair → DID is written to Indy ledger.
+        - Issuer creates verifiable credentials → signs and sends to user → stored in Wallet Service.
+        - User shares proof with Verifier → Verifier validates via ledger → grants access or service.
+
+3. Tech Stack
+    - Backend API -> Python FastAPI
+    - DID Ledger -> Hyperledger Indy
+    - Wallet Service -> Indy SDK
+    - Database -> CouchDB (app metadata)
+
+4. Implementation:
+    1. Setup Indy Network
+        - Run a local Indy node.
+        - Install Indy CLI tools.
+        - Create genesis transaction file (ledger config).
+    2. Wallet & DID Creation
+        - User registers → backend generates DID
+        - Store DID on ledger
+    3. Issuing Credentials
+        - Define schema and credential definition on ledger.
+        - Issue credential
+    4. Verifying Proofs
+        - User generates proof
+        - Verifier checks proof against ledger
+
+
+
+API Overview
+-------------
+POST: /did/create                   Create DID for user
+POST: /credentials/Issue            Issue credential to DID
+POST: /credential/request-proof     Request a proof of credentials
+POST: /credential/verify-proof      Verify a submitted proof
+
+
+Environment Setup:
+- Install Homebrew
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+- System dependencies:
+    brew install python@3.11 git wget
+- Python Environment:
+    # Virtual environment
+    python3 -m venv venv
+    source venv/bin/activate
+
+    # Upgrade pip
+    pip install --upgrade pip
+
+    # Install backend dependencies
+    pip install fastapi uvicorn python3-indy
