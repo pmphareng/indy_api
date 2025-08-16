@@ -1,14 +1,38 @@
-fastapi==0.104.1
-uvicorn[standard]==0.24.0
-httpx==0.25.2
-python-dotenv==1.1.1
-pydantic==2.5.1
-pydantic-settings==2.1.0
+# ChainVerify Production Requirements
+# Core dependencies for production deployment with von-network
 
-# Cryptography
-cryptography==41.0.8
-base58==2.1.1
+# Hyperledger Indy SDK
+python3-indy>=1.16.0
 
-# Additional dependencies for testing
-pytest-asyncio==1.1.0
-pytest==7.4.4
+# FastAPI and web server
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+pydantic>=2.4.0
+
+# Database
+couchdb>=1.2
+
+# Async HTTP client
+aiofiles>=23.2.0
+httpx>=0.25.0
+
+# Cryptography and security
+cryptography>=41.0.0
+python-jose[cryptography]>=3.3.0
+python-multipart>=0.0.6
+
+# Logging and monitoring
+structlog>=23.1.0
+python-json-logger>=2.0.7
+
+# Configuration and environment
+python-dotenv>=1.0.0
+pyyaml>=6.0.1
+
+# Testing (for production validation)
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+
+# Development and debugging
+rich>=13.6.0
+typer>=0.9.0
