@@ -69,4 +69,7 @@ Environment Setup:
     pip install --upgrade pip
 
     # Install backend dependencies
-    pip install fastapi uvicorn python3-indy
+    pip install fastapi uvicorn
+
+Install von-network
+    git clone https://github.com/bcgov/von-network.git        
