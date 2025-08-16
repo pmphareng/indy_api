@@ -3,3 +3,4 @@ von-network
 genesis.txn
 
 .env
+.pytest_cache
