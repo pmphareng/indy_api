@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ..utils.error_handler import ErrorHandler
 from ..utils.exceptions import ChainVerifyException
-from ..utils.auth import sanitize_error_message
+from ..utils.common import sanitize_error_message
 
 
 class ErrorHandlingMiddleware(BaseHTTPMiddleware):

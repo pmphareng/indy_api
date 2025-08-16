@@ -17,7 +17,7 @@ from .exceptions import (
     DatabaseError,
     ExternalServiceError
 )
-from .auth import sanitize_error_message
+from .common import sanitize_error_message
 
 
 class ErrorHandler:

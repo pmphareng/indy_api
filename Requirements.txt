@@ -3,6 +3,7 @@ uvicorn[standard]==0.24.0
 httpx==0.25.2
 python-dotenv==1.1.1
 pydantic==2.5.1
+pydantic-settings==2.1.0
 
 # Cryptography
 cryptography==41.0.8

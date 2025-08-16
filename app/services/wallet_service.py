@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from .couchdb_service import CouchDBService
 from ..config import settings
-from ..utils.auth import DIDAuthenticator, validate_wallet_name, validate_wallet_key, sanitize_error_message
+from ..utils.auth import DIDAuthenticator, validate_wallet_name, validate_wallet_key
 from ..utils.error_handler import (
     handle_service_errors, 
     validate_input, 

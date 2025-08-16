@@ -1,9 +1,7 @@
-from .auth import DIDAuthenticator
 from .error_handler import ErrorHandler, create_service_error_handler
 from .exceptions import *
 
 __all__ = [
-    "DIDAuthenticator",
     "ErrorHandler", 
     "create_service_error_handler",
     "ChainVerifyException",
@@ -17,5 +15,6 @@ __all__ = [
     "CredentialError",
     "WalletError",
     "ExternalServiceError",
-    "RateLimitError"
+    "RateLimitError",
+    "LedgerError"
 ]

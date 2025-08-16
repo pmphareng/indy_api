@@ -5,6 +5,7 @@ import time
 from .config import settings
 from .routes.wallet_routes import router as wallet_router
 from .routes.did_routes import router as did_router
+from .routes.ledger_routes import router as ledger_router
 from .middleware.error_middleware import ErrorHandlingMiddleware
 
 # Configure logging
@@ -58,6 +59,7 @@ async def log_requests(request: Request, call_next):
 # Include routers
 app.include_router(wallet_router, prefix="/api/v1")
 app.include_router(did_router, prefix="/api/v1")
+app.include_router(ledger_router, prefix="/api/v1")
 
 
 @app.get("/")

@@ -4,7 +4,6 @@ import json
 import logging
 import re
 from ..config import settings
-from ..utils.auth import sanitize_error_message
 from ..utils.error_handler import handle_service_errors, validate_input
 from ..utils.exceptions import ValidationError, DatabaseError, AuthorizationError
 

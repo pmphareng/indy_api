@@ -218,6 +218,25 @@ class RateLimitError(ChainVerifyException):
         )
 
 
+class LedgerError(ChainVerifyException):
+    """Raised when ledger operations fail"""
+    
+    def __init__(
+        self,
+        message: str,
+        transaction_id: Optional[str] = None,
+        operation: Optional[str] = None,
+        details: Optional[Dict[str, Any]] = None
+    ):
+        self.transaction_id = transaction_id
+        self.operation = operation
+        super().__init__(
+            message=message,
+            error_code="LEDGER_ERROR",
+            details=details
+        )
+
+
 # Exception to HTTP status code mapping
 EXCEPTION_STATUS_MAP = {
     ValidationError: status.HTTP_400_BAD_REQUEST,
@@ -230,6 +249,7 @@ EXCEPTION_STATUS_MAP = {
     CryptographicError: status.HTTP_500_INTERNAL_SERVER_ERROR,
     CredentialError: status.HTTP_422_UNPROCESSABLE_ENTITY,
     WalletError: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    LedgerError: status.HTTP_500_INTERNAL_SERVER_ERROR,
     ExternalServiceError: status.HTTP_502_BAD_GATEWAY,
     ChainVerifyException: status.HTTP_500_INTERNAL_SERVER_ERROR,
 }

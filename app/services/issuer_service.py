@@ -8,7 +8,7 @@ import logging
 from datetime import datetime, timezone, timedelta
 from .did_service import DIDService
 from .couchdb_service import CouchDBService
-from ..utils.auth import DIDAuthenticator, sanitize_error_message
+from ..utils.auth import DIDAuthenticator
 from ..utils.error_handler import handle_service_errors, validate_input, check_authentication
 from ..utils.exceptions import ValidationError, AuthenticationError, NotFoundError, CredentialError
 

@@ -8,7 +8,6 @@ from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat
 import base58
 import secrets
 from .couchdb_service import CouchDBService
-from ..utils.auth import sanitize_error_message
 from ..utils.error_handler import handle_service_errors, validate_input
 from ..utils.exceptions import ValidationError, NotFoundError, CryptographicError
 
