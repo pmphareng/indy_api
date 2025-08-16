@@ -27,7 +27,7 @@ class CouchDBService:
     def _validate_db_names(self) -> None:
         """Validate database names to prevent injection attacks"""
         db_name_pattern = re.compile(r'^[a-z][a-z0-9_$()+/-]*$')
-        for name, db_name in self.dbs.items():
+        for _, db_name in self.dbs.items():
             if not db_name_pattern.match(db_name):
                 raise ValueError(f"Invalid database name: {db_name}")
     
