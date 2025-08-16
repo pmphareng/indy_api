@@ -8,6 +8,7 @@ from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat
 import base58
 import secrets
 from .couchdb_service import CouchDBService
+from ..utils.auth import sanitize_error_message
 
 
 class DIDService:
@@ -116,7 +117,7 @@ class DIDService:
             }
             
         except Exception as e:
-            self.logger.error(f"Failed to create DID: {str(e)}")
+            self.logger.error(f"Failed to create DID: {sanitize_error_message(e)}")
             raise
     
     async def store_credential(self, did: str, credential: Dict[str, Any]) -> bool:
@@ -158,7 +159,7 @@ class DIDService:
             return success
             
         except Exception as e:
-            self.logger.error(f"Error storing credential: {str(e)}")
+            self.logger.error(f"Error storing credential: {sanitize_error_message(e)}")
             return False
     
     async def get_credentials(self, did: str) -> List[Dict[str, Any]]:
@@ -180,7 +181,7 @@ class DIDService:
             return credentials
             
         except Exception as e:
-            self.logger.error(f"Error retrieving credentials: {str(e)}")
+            self.logger.error(f"Error retrieving credentials: {sanitize_error_message(e)}")
             return []
     
     async def get_did_document(self, did: str) -> Optional[Dict[str, Any]]:
@@ -194,7 +195,7 @@ class DIDService:
             return doc
             
         except Exception as e:
-            self.logger.error(f"Error retrieving DID document: {str(e)}")
+            self.logger.error(f"Error retrieving DID document: {sanitize_error_message(e)}")
             return None
     
     async def verify_did_ownership(self, did: str, signature: str, message: str) -> bool:
@@ -221,7 +222,7 @@ class DIDService:
                 return False
                 
         except Exception as e:
-            self.logger.error(f"Error verifying DID ownership: {str(e)}")
+            self.logger.error(f"Error verifying DID ownership: {sanitize_error_message(e)}")
             return False
     
     async def sign_message(self, did: str, message: str, private_key: str) -> Optional[str]:
@@ -240,7 +241,7 @@ class DIDService:
             return signature_b58
             
         except Exception as e:
-            self.logger.error(f"Error signing message: {str(e)}")
+            self.logger.error(f"Error signing message: {sanitize_error_message(e)}")
             return None
     
     async def revoke_credential(self, did: str, credential_id: str) -> bool:
@@ -271,5 +272,5 @@ class DIDService:
             return success
             
         except Exception as e:
-            self.logger.error(f"Error revoking credential: {str(e)}")
+            self.logger.error(f"Error revoking credential: {sanitize_error_message(e)}")
             return False

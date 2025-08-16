@@ -4,6 +4,7 @@ import json
 import logging
 import re
 from ..config import settings
+from ..utils.auth import sanitize_error_message
 
 
 class CouchDBService:
@@ -64,7 +65,7 @@ class CouchDBService:
                 self.logger.error("Database connection timeout")
                 return False
             except Exception as e:
-                self.logger.error(f"Database creation error: {str(e)}")
+                self.logger.error(f"Database creation error: {sanitize_error_message(e)}")
                 return False
     
     async def store_document(self, db_name: str, doc_id: str, document: Dict[str, Any]) -> bool:
@@ -93,7 +94,7 @@ class CouchDBService:
                 self.logger.error("Store operation timeout")
                 return False
             except Exception as e:
-                self.logger.error(f"Document store error: {str(e)}")
+                self.logger.error(f"Document store error: {sanitize_error_message(e)}")
                 return False
     
     async def get_document(self, db_name: str, doc_id: str) -> Optional[Dict[str, Any]]:
@@ -122,7 +123,7 @@ class CouchDBService:
                 self.logger.error("Get operation timeout")
                 return None
             except Exception as e:
-                self.logger.error(f"Document retrieval error: {str(e)}")
+                self.logger.error(f"Document retrieval error: {sanitize_error_message(e)}")
                 return None
     
     async def get_documents_by_view(self, db_name: str, view_name: str, key: str) -> List[Dict[str, Any]]:
@@ -151,7 +152,7 @@ class CouchDBService:
                 self.logger.error("View query timeout")
                 return []
             except Exception as e:
-                self.logger.error(f"View query error: {str(e)}")
+                self.logger.error(f"View query error: {sanitize_error_message(e)}")
                 return []
     
     async def delete_document(self, db_name: str, doc_id: str) -> bool:
@@ -183,7 +184,7 @@ class CouchDBService:
                 self.logger.error("Delete operation timeout")
                 return False
             except Exception as e:
-                self.logger.error(f"Document deletion error: {str(e)}")
+                self.logger.error(f"Document deletion error: {sanitize_error_message(e)}")
                 return False
     
     async def create_views(self) -> bool:
